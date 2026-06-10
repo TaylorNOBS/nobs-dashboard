@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NOBS — KPI Master Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --azure-50:#EDF4FF;--azure-100:#D6E6FF;--azure-200:#ADCCFF;
+  --azure-500:#1E74FF;--azure-600:#155DDB;--azure-700:#1149A8;
+  --mint-50:#E6FCF6;--mint-100:#C3F7E8;--mint-500:#14B88B;--mint-600:#0F9772;--mint-700:#0C795C;
+  --coral-50:#FFF0ED;--coral-100:#FFDED7;--coral-500:#FF5C47;--coral-600:#E8442F;--coral-700:#BE3422;
+  --sun-50:#FFF8E6;--sun-100:#FFEFBE;--sun-500:#F5A623;--sun-600:#D4860F;--sun-700:#A6680C;
+  --ink:#0E1A2B;
+  --slate-900:#16263B;--slate-800:#243549;--slate-700:#38495E;--slate-600:#4F6175;
+  --slate-500:#6B7C90;--slate-400:#93A2B4;--slate-300:#C2CDDA;--slate-200:#DCE4ED;
+  --slate-100:#ECF1F6;--slate-50:#F5F8FB;--mist:#F3F7FB;--white:#FFFFFF;
+  --success:#12B886;--warning:#F5A623;--error:#F2415F;
+  --grad-brand:linear-gradient(120deg,#1E74FF 0%,#21B6E8 100%);
+  --grad-sunrise:linear-gradient(120deg,#FF5C47 0%,#FFC32B 100%);
+  --grad-aurora:linear-gradient(120deg,#1FD0A0 0%,#21B6E8 100%);
+  --grad-sun:linear-gradient(120deg,#F5A623 0%,#FFD24F 100%);
+  --grad-sky:linear-gradient(160deg,#EDF4FF 0%,#F3F7FB 100%);
+  --glass:rgba(255,255,255,0.74);--glass-b:rgba(255,255,255,0.72);
+  --shadow:0 8px 24px rgba(16,38,59,.08),0 20px 60px rgba(16,38,59,.09);
+  --edge:inset 0 1px 0 rgba(255,255,255,.72),inset 0 -1px 0 rgba(16,38,59,.04);
+  --e1:0 1px 2px rgba(16,38,59,.06),0 1px 3px rgba(16,38,59,.08);
+  --e2:0 2px 6px rgba(16,38,59,.06),0 6px 16px rgba(16,38,59,.08);
+  --r-sm:10px;--r-md:14px;--r-lg:20px;--r-xl:28px;--r-full:999px;
+  --font:'Plus Jakarta Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);color:var(--ink);background:var(--mist);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;
+  background:radial-gradient(60vw 50vw at 8% -5%,rgba(30,116,255,.13),transparent 60%),
+    radial-gradient(55vw 50vw at 100% 5%,rgba(31,208,160,.16),transparent 60%),
+    radial-gradient(50vw 45vw at 80% 90%,rgba(255,92,71,.10),transparent 60%),
+    radial-gradient(60vw 55vw at 10% 95%,rgba(245,166,35,.08),transparent 60%),var(--grad-sky)}
+
+/* TOPBAR */
+.topbar{position:sticky;top:10px;z-index:100;margin:10px 16px 0;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:9px 14px 9px 18px;border-radius:var(--r-full);
+  background:var(--glass);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);
+  border:1px solid var(--glass-b);box-shadow:var(--shadow),var(--edge)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.brand-glyph{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--grad-brand);color:#fff;font-weight:800;font-size:15px;flex-shrink:0;box-shadow:var(--e1)}
+.topbar-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--slate-100);border-radius:var(--r-full);padding:3px;gap:2px}
+.seg button{border:none;background:transparent;font-family:var(--font);font-weight:600;font-size:12.5px;padding:5px 14px;border-radius:var(--r-full);cursor:pointer;color:var(--slate-600);transition:all .2s}
+.seg button.active{background:#fff;color:var(--azure-700);box-shadow:var(--e1)}
+.date-wrap{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--slate-500)}
+.date-wrap input{font-family:var(--font);font-size:12px;font-weight:600;color:var(--slate-700);border:1.5px solid var(--slate-200);background:#fff;padding:5px 9px;border-radius:var(--r-md);cursor:pointer}
+.date-wrap input:focus{outline:none;border-color:var(--azure-500)}
+.btn-refresh{font-family:var(--font);font-weight:700;font-size:12.5px;padding:6px 14px;border-radius:var(--r-full);border:none;cursor:pointer;background:var(--grad-brand);color:#fff;box-shadow:0 4px 12px rgba(30,116,255,.26);transition:all .2s;display:flex;align-items:center;gap:5px}
+.btn-refresh:hover{transform:translateY(-1px)}
+.conn-badge{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--slate-500)}
+.conn-dot{width:7px;height:7px;border-radius:50%}
+.dot-demo{background:var(--warning)}.dot-live{background:var(--success)}
+.spin{display:inline-block;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:208px 1fr;max-width:1520px;margin:0 auto;padding:20px 16px 80px}
+@media(max-width:960px){.layout{grid-template-columns:1fr}}
+
+/* SIDENAV */
+.sidenav{position:sticky;top:70px;height:fit-content;align-self:start;padding-right:16px}
+.nav-wrap{background:var(--glass);backdrop-filter:blur(28px);border:1px solid var(--glass-b);border-radius:var(--r-xl);box-shadow:var(--e2);padding:12px 10px;overflow-y:auto;max-height:calc(100vh - 90px)}
+.nav-section{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-400);padding:10px 10px 5px;margin-top:4px}
+.nav-section:first-child{margin-top:0}
+.nav-btn{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--slate-600);text-decoration:none;padding:8px 10px;border-radius:var(--r-md);transition:all .2s;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+.nav-btn:hover{background:rgba(30,116,255,.08);color:var(--azure-700)}
+.nav-btn.active{background:rgba(30,116,255,.10);color:var(--azure-700)}
+.nav-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+@media(max-width:960px){.sidenav{display:none}}
+
+/* MAIN */
+main{min-width:0;padding-left:4px}
+
+/* SECTION */
+.section{margin-bottom:36px;scroll-margin-top:72px}
+.sec-head{margin-bottom:16px}
+.eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--azure-600);display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.eyebrow::before{content:"";width:16px;height:2px;border-radius:2px;background:var(--grad-brand)}
+.sec-title{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.sec-sub{font-size:13px;color:var(--slate-500);margin-top:1px}
+
+/* CARDS */
+.glass-card{background:var(--glass);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);border:1px solid var(--glass-b);border-radius:var(--r-xl);box-shadow:var(--shadow),var(--edge);padding:20px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1100px){.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.g3{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.g2,.g3,.g4{grid-template-columns:1fr}}
+
+/* STAT CARD */
+.stat{background:var(--glass);backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);border:1px solid var(--glass-b);border-radius:var(--r-xl);box-shadow:var(--shadow),var(--edge);padding:18px 18px 14px;position:relative;overflow:hidden;transition:transform .2s}
+.stat:hover{transform:translateY(-2px)}
+.stat-bar{position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r-xl) var(--r-xl) 0 0}
+.stat-label{font-size:11px;font-weight:700;color:var(--slate-500);letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px;margin-top:4px}
+.stat-value{font-size:26px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--ink)}
+.stat-delta{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;font-weight:600}
+.up{color:var(--mint-600)}.dn{color:var(--coral-600)}.neu{color:var(--slate-400)}
+.stat-sub{font-size:11px;color:var(--slate-400);margin-top:1px}
+
+/* METRIC LIST */
+.mlist{display:flex;flex-direction:column}
+.mrow{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.05)}
+.mrow:last-child{border:none}
+.ml{font-size:12.5px;font-weight:600;color:var(--slate-600)}
+.mr{text-align:right}
+.mv{font-size:13.5px;font-weight:700;color:var(--ink)}
+.ms{font-size:11px;color:var(--slate-400);font-weight:500}
+.mrow.sub{padding:6px 0 6px 14px}
+.mrow.sub .ml{font-size:12px;font-weight:500;color:var(--slate-500)}
+.mrow.sub .mv{font-size:12.5px;font-weight:600;color:var(--slate-700)}
+.sec-divider{height:8px}
+.mrow-header{padding:6px 0 4px;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--slate-400);border-bottom:1px solid var(--slate-100)}
+
+/* CHART */
+.chart-card{background:var(--glass);backdrop-filter:blur(28px);border:1px solid var(--glass-b);border-radius:var(--r-xl);box-shadow:var(--shadow),var(--edge);padding:20px}
+.chart-hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.chart-title{font-size:14px;font-weight:700;color:var(--ink)}
+.chart-sub{font-size:11.5px;color:var(--slate-500);margin-top:1px}
+.chart-wrap{position:relative}
+
+/* TABLE */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:500px}
+thead th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-400);padding:0 12px 10px;white-space:nowrap}
+thead th.r{text-align:right}
+tbody tr{border-bottom:1px solid rgba(0,0,0,.05);transition:background .15s}
+tbody tr:last-child{border:none}
+tbody tr:hover{background:rgba(30,116,255,.035)}
+tbody td{padding:10px 12px;vertical-align:middle;font-weight:500;color:var(--slate-700)}
+tbody td.b{font-weight:700;color:var(--ink)}
+tbody td.r{text-align:right;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* BADGES */
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:var(--r-full);white-space:nowrap;display:inline-flex;align-items:center;gap:3px}
+.b-green{background:var(--mint-100);color:var(--mint-700)}
+.b-blue{background:var(--azure-100);color:var(--azure-700)}
+.b-red{background:var(--coral-100);color:var(--coral-700)}
+.b-yellow{background:var(--sun-100);color:var(--sun-700)}
+.b-grey{background:var(--slate-100);color:var(--slate-600)}
+
+/* CHANNEL PILL */
+.ch{font-size:11px;font-weight:700;padding:3px 9px;border-radius:var(--r-full);display:inline-flex;align-items:center;gap:4px}
+.ch-fb{background:#E7F0FF;color:#1877F2}
+.ch-gg{background:#FEF0EE;color:#EA4335}
+.ch-em{background:var(--mint-50);color:var(--mint-700)}
+.ch-ref{background:var(--sun-50);color:var(--sun-700)}
+
+/* FUNNEL */
+.funnel{display:flex;flex-direction:column;gap:7px}
+.f-step{display:flex;align-items:center;gap:10px}
+.f-label{font-size:12px;font-weight:600;color:var(--slate-600);min-width:90px}
+.f-bar-wrap{flex:1}
+.f-bar{height:28px;border-radius:var(--r-md);display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:700;color:#fff}
+.f-meta{min-width:72px;text-align:right}
+.f-num{font-size:13px;font-weight:800;color:var(--ink)}
+.f-pct{font-size:10.5px;color:var(--slate-400);font-weight:600}
+
+/* DONUT LEGEND */
+.d-wrap{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center}
+.d-legend{display:flex;flex-direction:column;gap:7px}
+.d-item{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.d-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.d-lbl{font-size:12px;font-weight:600;color:var(--slate-600);flex:1}
+.d-val{font-size:12.5px;font-weight:700;color:var(--ink)}
+
+/* RETENTION RISK CHIPS */
+.risk-at{background:#FFF4DC;color:#A6680C;border:1px solid #FFE187}
+.risk-flag{background:#FEEAEE;color:#BE3422;border:1px solid #FFBCAF}
+.risk-esc{background:#3B0000;color:#fff}
+
+/* AMBASSADOR AVATAR */
+.amb-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0;border:2px solid #fff;box-shadow:var(--e1)}
+.rank-wrap{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex-shrink:0}
+.r1{background:var(--grad-sun);color:#fff}.r2{background:var(--slate-200);color:var(--slate-700)}.r3{background:linear-gradient(135deg,#B87333,#CD9B6A);color:#fff}.rN{background:var(--slate-100);color:var(--slate-500)}
+
+/* SETTINGS */
+.settings-panel{background:var(--glass);backdrop-filter:blur(28px);border:1px solid var(--glass-b);border-radius:var(--r-xl);box-shadow:var(--shadow);padding:20px;margin-bottom:20px;display:none}
+.field-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:10px}
+.f-wrap{display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px}
+.f-wrap label{font-size:11.5px;font-weight:600;color:var(--slate-600)}
+.f-wrap input{font-family:var(--font);font-size:13px;padding:8px 11px;border-radius:var(--r-md);border:1.5px solid var(--slate-200);background:#fff;color:var(--ink)}
+.f-wrap input:focus{outline:none;border-color:var(--azure-500)}
+.btn-conn{font-family:var(--font);font-weight:700;font-size:13px;padding:8px 18px;border-radius:var(--r-full);border:none;cursor:pointer;background:var(--grad-brand);color:#fff;white-space:nowrap;box-shadow:0 4px 12px rgba(30,116,255,.26)}
+
+/* TOAST */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--slate-900);color:#fff;padding:9px 18px;border-radius:var(--r-full);font-size:13px;font-weight:600;box-shadow:var(--e2);opacity:0;pointer-events:none;transition:all .3s;z-index:999}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:var(--slate-300);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <a class="brand" href="#"><div class="brand-glyph">N</div>NOBS Dashboard</a>
+  <div class="topbar-r">
+    <div class="seg" id="segPeriod">
+      <button class="active" onclick="setPeriod('weekly',this)">Weekly</button>
+      <button onclick="setPeriod('monthly',this)">Monthly</button>
+    </div>
+    <div class="date-wrap">
+      <input type="date" id="dfrom"><span style="color:var(--slate-300)">→</span><input type="date" id="dto">
+    </div>
+    <button class="btn-refresh" onclick="loadData()"><span id="ri">↻</span> Refresh</button>
+    <div class="conn-badge"><div class="conn-dot dot-demo" id="cdot"></div><span id="clbl">Demo</span></div>
+    <span style="font-size:11px;color:var(--slate-400)" id="rtime"></span>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <aside class="sidenav">
+    <div class="nav-wrap">
+      <div class="nav-section">Overview</div>
+      <button class="nav-btn active" onclick="goTo('overview',this)"><span class="nav-icon">🏠</span>Overview</button>
+      <div class="nav-section">Finance</div>
+      <button class="nav-btn" onclick="goTo('finance',this)"><span class="nav-icon">💰</span>Finance</button>
+      <div class="nav-section">Growth</div>
+      <button class="nav-btn" onclick="goTo('platform',this)"><span class="nav-icon">📦</span>Platform</button>
+      <div class="nav-section">Marketing</div>
+      <button class="nav-btn" onclick="goTo('marketing',this)"><span class="nav-icon">📣</span>Paid Ads</button>
+      <button class="nav-btn" onclick="goTo('campaigns',this)"><span class="nav-icon">⭐</span>Campaigns</button>
+      <button class="nav-btn" onclick="goTo('email-cold',this)"><span class="nav-icon">📧</span>Cold Email</button>
+      <button class="nav-btn" onclick="goTo('email-warm',this)"><span class="nav-icon">✉️</span>Warm Email</button>
+      <div class="nav-section">Sales</div>
+      <button class="nav-btn" onclick="goTo('sales',this)"><span class="nav-icon">🤝</span>Sales</button>
+      <button class="nav-btn" onclick="goTo('meetings',this)"><span class="nav-icon">📅</span>Meetings</button>
+      <button class="nav-btn" onclick="goTo('outreach',this)"><span class="nav-icon">📞</span>Outreach</button>
+      <div class="nav-section">Programmes</div>
+      <button class="nav-btn" onclick="goTo('ambassadors',this)"><span class="nav-icon">🎯</span>Ambassadors</button>
+      <button class="nav-btn" onclick="goTo('retention',this)"><span class="nav-icon">🔴</span>Retention</button>
+      <div class="nav-section">Settings</div>
+      <button class="nav-btn" onclick="toggleSettings()"><span class="nav-icon">⚙️</span>Connect Data</button>
+    </div>
+  </aside>
+
+  <main>
+    <!-- Settings panel -->
+    <div class="settings-panel" id="spanel">
+      <div style="font-size:13.5px;font-weight:700;margin-bottom:6px">⚡ Connect Live Data</div>
+      <div style="font-size:12.5px;color:var(--slate-500)">Deploy your Apps Script as a Web App, paste the URL below.</div>
+      <div class="field-row">
+        <div class="f-wrap"><label>Apps Script Web App URL</label><input type="url" id="waUrl" placeholder="https://script.google.com/macros/s/..."></div>
+        <button class="btn-conn" onclick="saveUrl()">Connect</button>
+      </div>
+    </div>
+
+    <!-- ══════════ OVERVIEW ══════════ -->
+    <section class="section" id="overview">
+      <div class="sec-head">
+        <div class="eyebrow">Dashboard</div>
+        <div class="sec-title">Company KPI Overview</div>
+        <div class="sec-sub" id="pLabel">Last 7 days</div>
+      </div>
+      <div class="g4" id="heroCards" style="margin-bottom:12px"></div>
+      <div class="g2">
+        <div class="chart-card">
+          <div class="chart-hd"><div><div class="chart-title">Revenue Trend</div><div class="chart-sub" id="revSub">Daily</div></div></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="cRevenue"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hd"><div><div class="chart-title">Spend vs Revenue</div><div class="chart-sub">ROAS view</div></div></div>
+          <div class="chart-wrap" style="height:220px"><canvas id="cRoas"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ FINANCE ══════════ -->
+    <section class="section" id="finance">
+      <div class="sec-head"><div class="eyebrow">Finance</div><div class="sec-title">Financial Overview</div></div>
+      <div class="g4" id="finCards" style="margin-bottom:12px"></div>
+      <div class="g3">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">P&L Summary</div>
+          <div class="mlist" id="plMetrics"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Unit Economics</div>
+          <div class="mlist" id="unitMetrics"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Revenue Mix</div>
+          <div class="mlist" id="revMix"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ PLATFORM ══════════ -->
+    <section class="section" id="platform">
+      <div class="sec-head"><div class="eyebrow">Stripe · Platform</div><div class="sec-title">Platform Growth</div></div>
+      <div class="g4" id="platCards" style="margin-bottom:12px"></div>
+      <div class="g2">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Orders & Revenue</div>
+          <div class="mlist" id="platMetrics"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Customer Behaviour</div>
+          <div class="mlist" id="custMetrics"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ MARKETING — ADS ══════════ -->
+    <section class="section" id="marketing">
+      <div class="sec-head"><div class="eyebrow">Paid Ads</div><div class="sec-title">Marketing Performance</div></div>
+      <div class="g4" id="mktCards" style="margin-bottom:12px"></div>
+      <div class="g2" style="margin-bottom:12px">
+        <div class="chart-card">
+          <div class="chart-hd"><div><div class="chart-title">Spend by Channel</div></div></div>
+          <div class="d-wrap"><div style="height:150px"><canvas id="cSpend"></canvas></div><div class="d-legend" id="spendLeg"></div></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hd"><div><div class="chart-title">Meetings by Channel</div></div></div>
+          <div class="d-wrap"><div style="height:150px"><canvas id="cMeetCh"></canvas></div><div class="d-legend" id="meetChLeg"></div></div>
+        </div>
+      </div>
+      <div class="g3">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Google Ads</div>
+          <div class="mlist" id="googleMet"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Facebook / Meta</div>
+          <div class="mlist" id="metaMet"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Conversion Funnel</div>
+          <div class="funnel" id="mktFunnel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ CAMPAIGNS ══════════ -->
+    <section class="section" id="campaigns">
+      <div class="sec-head"><div class="eyebrow">Campaign Intelligence</div><div class="sec-title">Top Performing Campaigns</div><div class="sec-sub">Ranked by conversions</div></div>
+      <div class="glass-card">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Campaign</th><th>Channel</th><th class="r">Spend</th><th class="r">Impressions</th><th class="r">Clicks</th><th class="r">CTR</th><th class="r">Conv.</th><th class="r">CPA</th><th>Status</th></tr></thead>
+            <tbody id="campBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ COLD EMAIL ══════════ -->
+    <section class="section" id="email-cold">
+      <div class="sec-head"><div class="eyebrow">Lemlist · Cold Outreach</div><div class="sec-title">Cold Email Performance</div></div>
+      <div class="g4" id="coldCards" style="margin-bottom:12px"></div>
+      <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:14px">Campaign Breakdown</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Campaign / Sequence</th><th class="r">Sent</th><th class="r">Open %</th><th class="r">Reply %</th><th class="r">Meetings</th><th>Best Subject</th><th>Status</th></tr></thead>
+            <tbody id="coldBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ WARM EMAIL ══════════ -->
+    <section class="section" id="email-warm">
+      <div class="sec-head"><div class="eyebrow">Client / Warm Base</div><div class="sec-title">Warm Email Performance</div></div>
+      <div class="g4" id="warmCards" style="margin-bottom:12px"></div>
+      <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:14px">Campaign Breakdown</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Campaign</th><th class="r">Sent</th><th class="r">Open %</th><th class="r">Click %</th><th class="r">Orders</th><th class="r">Revenue</th><th>Status</th></tr></thead>
+            <tbody id="warmBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ SALES ══════════ -->
+    <section class="section" id="sales">
+      <div class="sec-head"><div class="eyebrow">Close CRM</div><div class="sec-title">Sales Performance</div></div>
+      <div class="g4" id="salesCards" style="margin-bottom:12px"></div>
+      <div class="g3">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Closed Won by Source</div>
+          <div class="mlist" id="wonSource"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">New Signups</div>
+          <div class="mlist" id="signupMet"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Revenue</div>
+          <div class="mlist" id="salesRev"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ MEETINGS ══════════ -->
+    <section class="section" id="meetings">
+      <div class="sec-head"><div class="eyebrow">Calendly</div><div class="sec-title">Meetings</div></div>
+      <div class="g2">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Meeting Stats</div>
+          <div class="mlist" id="meetMet"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-hd"><div><div class="chart-title">Meetings by Source</div></div></div>
+          <div class="d-wrap"><div style="height:150px"><canvas id="cMeetSrc"></canvas></div><div class="d-legend" id="meetSrcLeg"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ OUTREACH ══════════ -->
+    <section class="section" id="outreach">
+      <div class="sec-head"><div class="eyebrow">Sales Activity</div><div class="sec-title">Outreach Volume</div></div>
+      <div class="g2">
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Calls</div>
+          <div class="mlist" id="callMet"></div>
+        </div>
+        <div class="glass-card">
+          <div class="chart-title" style="margin-bottom:12px">Email Outreach</div>
+          <div class="mlist" id="outMet"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ AMBASSADORS ══════════ -->
+    <section class="section" id="ambassadors">
+      <div class="sec-head"><div class="eyebrow">Referral Programme</div><div class="sec-title">Brand Ambassadors</div></div>
+      <div class="g4" id="ambCards" style="margin-bottom:12px"></div>
+      <div class="glass-card" style="margin-bottom:12px">
+        <div class="chart-title" style="margin-bottom:14px">Active Roster</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Ambassador</th><th>Platform / Audience</th><th>Monthly Fee</th><th>Payment</th><th>Agreement</th><th>Contact</th></tr></thead>
+            <tbody id="ambRoster"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:14px">Performance Leaderboard</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Ambassador</th><th class="r">Clicks</th><th class="r">Meetings</th><th class="r">Orders</th><th class="r">Closed Won</th><th class="r">Conv %</th><th class="r">Revenue</th><th class="r">Fee Paid</th><th class="r">Net Rev</th><th>Status</th></tr></thead>
+            <tbody id="ambBoard"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ RETENTION ══════════ -->
+    <section class="section" id="retention">
+      <div class="sec-head"><div class="eyebrow">Client Retention</div><div class="sec-title">At-Risk & Escalation</div></div>
+      <div class="g4" id="retCards" style="margin-bottom:12px"></div>
+      <div class="glass-card" style="margin-bottom:12px">
+        <div class="chart-title" style="margin-bottom:14px">⚠️ At Risk — 60–90 Days No Order</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Company</th><th>Last Order</th><th class="r">Days Silent</th><th class="r">Lifetime Spend</th><th class="r">Total Orders</th><th>Owner (Close)</th><th>Outreach Sent?</th></tr></thead>
+            <tbody id="atRiskBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="glass-card">
+        <div class="chart-title" style="margin-bottom:14px">🔴 Flagged — 90–120 Days No Order</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Company</th><th>Last Order</th><th class="r">Days Silent</th><th class="r">Lifetime Spend</th><th class="r">Total Orders</th><th>Owner (Close)</th><th>Status</th></tr></thead>
+            <tbody id="flaggedBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+Chart.defaults.font.family = "'Plus Jakarta Sans',sans-serif";
+Chart.defaults.color = '#6B7C90';
+const CX = {};
+let period = 'weekly', waUrl = localStorage.getItem('nobsWAU') || 'https://script.google.com/macros/s/AKfycbzt7Vuk6BfAHfhsHm00h1TXvUk71mnINfP0Q5JwIKT92cT2ySurSowgnHalOeIOx_xmMQ/exec';
+
+// ── DEMO DATA ──────────────────────────────────────────────────────────────
+const DEMO = {
+  weekly: {
+    periodLabel: 'Last 7 days',
+    hero: [
+      {label:'Revenue',value:'$18,420',delta:'+12%',dir:'up',sub:'vs prev week',grad:'--grad-brand'},
+      {label:'Ad Spend',value:'$4,280',delta:'-3%',dir:'dn',sub:'vs prev week',grad:'--grad-sunrise'},
+      {label:'ROAS',value:'4.3x',delta:'+0.6x',dir:'up',sub:'vs prev week',grad:'--grad-aurora'},
+      {label:'Closed Won',value:'9',delta:'+2',dir:'up',sub:'vs prev week',grad:'--grad-sun'},
+    ],
+    revenueChart:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],revenue:[2100,3400,2800,3100,2700,2620,1700],orders:[4,7,5,6,5,4,3]},
+    roasChart:{labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],spend:[580,640,620,660,580,600,600],revenue:[2100,3400,2800,3100,2700,2620,1700]},
+    finance:{
+      totalRevenue:'$18,420',grossMargin:'62%',netProfit:'24%',adSpend:'$4,280',
+      mrrEst:'$38,400',churnRate:'2.1%',avgLtv:'$9,534',newClients:9,
+      cogs:'$7,000',grossProfit:'$11,420',otherOpex:'$2,200',netProfitAmt:'$5,220',
+      cac:'$476',ltvCacRatio:'20.0x',mrrGrowth:'+4.8%',
+      revNewClients:'$14,400',revExistingClients:'$4,020',ambFees:'$2,200'
+    },
+    platform:{
+      newAccounts:12,totalOrders:34,totalRevenue:'$18,420',avgOrderValue:'$542',
+      activeAccounts30d:186,order1ConvRate:'38%',order1to2Rate:'41%',
+      returningUserRate:'44%',avgTimeBetween:'18 days',avgLifetimeOrders:'2.4',avgLtv:'$9,534',noOrder90d:23
+    },
+    marketing:{
+      googleSpend:'$1,820',googleMeetings:5,googleCpc:'$1.18',googleRevenue:'$7,200',
+      metaSpend:'$2,460',metaMeetings:16,metaRevenue:'$11,220',
+      totalSpend:'$4,280',blendedCpm:'$23.20',blendedCpc:'$1.30',
+      totalImpressions:'184,200',googleImpressions:'92,100',metaImpressions:'92,100',
+      totalClicks:'3,284',googleClicks:'1,540',metaClicks:'1,744',
+      googleFormFills:34,metaFormFills:53,
+      googleFormToMeeting:'14.7%',metaFormToMeeting:'30.2%',
+      ctr:'1.78%',totalMeetings:21,roas:'4.3x',blendedCostPerMeeting:'$204'
+    },
+    funnel:[
+      {label:'Impressions',value:184200,pct:100,color:'#1E74FF'},
+      {label:'Clicks',value:3284,pct:1.78,color:'#21B6E8'},
+      {label:'Signups',value:87,pct:2.65,color:'#1FD0A0'},
+      {label:'Meetings',value:21,pct:24.1,color:'#F5A623'},
+      {label:'Closed Won',value:9,pct:42.9,color:'#12B886'}
+    ],
+    campaigns:[
+      {name:'NOBS — Lead Gen — Cold Video',ch:'fb',spend:980,imp:42000,clicks:820,ctr:1.95,conv:18,cpa:54.4},
+      {name:'NOBS — Retargeting — Website Visitors',ch:'fb',spend:620,imp:18400,clicks:540,ctr:2.93,conv:14,cpa:44.3},
+      {name:'Brand Search — NOBS Keywords',ch:'gg',spend:640,imp:22100,clicks:780,ctr:3.53,conv:12,cpa:53.3},
+      {name:'NOBS — Lookalike — Customer 1%',ch:'fb',spend:480,imp:29800,clicks:420,ctr:1.41,conv:11,cpa:43.6},
+      {name:'Competitor Conquest',ch:'gg',spend:420,imp:14200,clicks:320,ctr:2.25,conv:9,cpa:46.7},
+      {name:'NOBS — DPA — Product Catalog',ch:'fb',spend:360,imp:16400,clicks:264,ctr:1.61,conv:7,cpa:51.4},
+      {name:'Performance Max — All Products',ch:'gg',spend:760,imp:55800,clicks:440,ctr:0.79,conv:6,cpa:126.7},
+    ],
+    coldEmail:{
+      totalSent:3240,avgOpenRate:'38.2%',avgReplyRate:'6.8%',meetingsBooked:6,revenueAttributed:'$4,800',
+      campaigns:[
+        {name:'Agency Owners — Cold Seq 1',sent:840,open:41.2,reply:8.4,meetings:3,subject:'Quick question about your fulfilment costs'},
+        {name:'eComm Stores — Intro Offer',sent:620,open:36.8,reply:6.1,meetings:2,subject:'Cutting your COGS with NOBS'},
+        {name:'Follow-up — No Reply 14d',sent:480,open:44.7,reply:9.2,meetings:1,subject:'Still worth a 15-min chat?'},
+        {name:'SaaS Founders — Pain Points',sent:720,open:33.1,reply:5.3,meetings:0,subject:'One thing most SaaS founders miss'},
+        {name:'Trial Users — Upgrade Push',sent:580,open:38.6,reply:7.4,meetings:0,subject:'Your first order is on us'},
+      ]
+    },
+    warmEmail:{
+      totalSent:1240,avgOpenRate:'54.6%',avgClickRate:'8.2%',ordersAttributed:11,revenueAttributed:'$6,100',
+      campaigns:[
+        {name:'Monthly Client Newsletter',sent:420,open:58.2,click:9.4,orders:5,revenue:2800},
+        {name:'Re-engagement — 30d Inactive',sent:380,open:51.4,click:7.1,orders:4,revenue:2200},
+        {name:'New Feature Announcement',sent:440,open:54.3,click:8.2,orders:2,revenue:1100},
+      ]
+    },
+    sales:{
+      spokenTo:34,closedWon:9,closedWonFB:5,closedWonGoogle:1,closedWonCall:3,closedWonEmail:0,
+      closedLost:4,convRatio:'69.2%',amountCollected:'$18,420',avgDealSize:'$2,047',
+      newSignups:24,agenciesFlagged:3,contactedSameDay:18,order1Placed:9,signupConvRate:'37.5%',meetingsFromSignups:6
+    },
+    meetings:{
+      booked:21,held:17,showRate:'81%',
+      sources:{'Cold Email':6,'Facebook Ads':7,'Cold Call':3,'Website/Inbound':2,'Google Ads':2,'Referral':1}
+    },
+    outreach:{callsMade:148,callsConnected:42,coldEmailsSent:3240,emailReplies:220,linkedInMessages:186,linkedInReplies:24},
+    ambassadors:{
+      activePaid:5,totalClicks:1840,meetingsFromAmb:4,revenueAttributed:'$8,200',feesPaid:'$2,200',netRevenue:'$6,000',
+      roster:[
+        {name:'Jordan Kim',platform:'Instagram — Agency Owners',fee:450,payment:'Monthly',agreement:true,contact:'jordan@kim.co'},
+        {name:'Maria Santos',platform:'LinkedIn — eCommerce',fee:380,payment:'Monthly',agreement:true,contact:'maria@santos.io'},
+        {name:'Devon Clarke',platform:'YouTube — Operations',fee:520,payment:'Monthly',agreement:true,contact:'devon@clarke.com'},
+        {name:'Alex Pham',platform:'Twitter/X — Startups',fee:280,payment:'Monthly',agreement:true,contact:'alex@pham.co'},
+        {name:'Riley Torres',platform:'Podcast — DTC Brands',fee:570,payment:'Monthly',agreement:false,contact:'riley@torres.co'},
+      ],
+      leaderboard:[
+        {name:'Jordan Kim',color:'#1E74FF',initials:'JK',clicks:580,meetings:1,orders:4,won:4,conv:44,revenue:8200,fee:450,net:7750},
+        {name:'Devon Clarke',color:'#FF5C47',initials:'DC',clicks:420,meetings:1,orders:3,won:3,conv:50,revenue:6140,fee:520,net:5620},
+        {name:'Maria Santos',color:'#14B88B',initials:'MS',clicks:380,meetings:1,orders:3,won:3,conv:42,revenue:6140,fee:380,net:5760},
+        {name:'Alex Pham',color:'#F5A623',initials:'AP',clicks:280,meetings:1,orders:1,won:1,conv:25,revenue:2050,fee:280,net:1770},
+        {name:'Riley Torres',color:'#8B5CF6',initials:'RT',clicks:180,meetings:0,orders:1,won:1,conv:33,revenue:2050,fee:570,net:1480},
+      ]
+    },
+    retention:{
+      activeAccounts:186,atRisk:14,flagged:7,escalated:3,reengaged:4,revenueRecovered:'$8,200',saveRate:'57%',
+      atRiskList:[
+        {company:'Acme Fulfilment Ltd',lastOrder:'2024-04-10',days:72,ltv:12400,orders:8,owner:'Taylor S.',outreach:true},
+        {company:'Blue Ridge eComm',lastOrder:'2024-04-04',days:78,ltv:6200,orders:4,owner:'Taylor S.',outreach:false},
+        {company:'NorthWest Brands',lastOrder:'2024-03-30',days:83,ltv:9800,orders:6,owner:'Taylor S.',outreach:true},
+        {company:'Summit Wholesale',lastOrder:'2024-03-28',days:85,ltv:4100,orders:3,owner:'Taylor S.',outreach:false},
+      ],
+      flaggedList:[
+        {company:'Pacific Goods Co.',lastOrder:'2024-03-20',days:93,ltv:21600,orders:14,owner:'Taylor S.',status:'Outreach sent'},
+        {company:'Eastside Merch',lastOrder:'2024-03-12',days:101,ltv:8400,orders:5,owner:'Taylor S.',status:'Call scheduled'},
+        {company:'Harlow Trading',lastOrder:'2024-03-08',days:105,ltv:3200,orders:2,owner:'Taylor S.',status:'No response'},
+      ]
+    }
+  },
+  monthly:null
+};
+
+// Clone monthly from weekly with scaled values
+DEMO.monthly = JSON.parse(JSON.stringify(DEMO.weekly));
+DEMO.monthly.periodLabel = 'Last 30 days';
+DEMO.monthly.hero = [
+  {label:'Revenue',value:'$74,800',delta:'+8%',dir:'up',sub:'vs prev month',grad:'--grad-brand'},
+  {label:'Ad Spend',value:'$17,200',delta:'+4%',dir:'up',sub:'vs prev month',grad:'--grad-sunrise'},
+  {label:'ROAS',value:'4.1x',delta:'+0.2x',dir:'up',sub:'vs prev month',grad:'--grad-aurora'},
+  {label:'Closed Won',value:'38',delta:'+7',dir:'up',sub:'vs prev month',grad:'--grad-sun'},
+];
+DEMO.monthly.revenueChart = {labels:['Wk 1','Wk 2','Wk 3','Wk 4'],revenue:[16400,20200,19800,18400],orders:[30,38,36,34]};
+DEMO.monthly.roasChart = {labels:['Wk 1','Wk 2','Wk 3','Wk 4'],spend:[4100,4400,4400,4300],revenue:[16400,20200,19800,18400]};
+
+// ── FORMATTERS ──────────────────────────────────────────────────────────────
+const f$ = v => '$'+parseFloat(v||0).toLocaleString('en-US',{maximumFractionDigits:0});
+const fN = v => parseInt(v||0).toLocaleString();
+const fP = (v,d=1) => parseFloat(v||0).toFixed(d)+'%';
+
+// ── RENDER HELPERS ──────────────────────────────────────────────────────────
+function mrow(label,value,sub){return`<div class="mrow"><span class="ml">${label}</span><div class="mr"><div class="mv">${value}</div>${sub?`<div class="ms">${sub}</div>`:''}</div></div>`}
+function msub(label,value){return`<div class="mrow sub"><span class="ml">${label}</span><div class="mr"><div class="mv">${value}</div></div></div>`}
+function mhdr(label){return`<div class="mrow-header">${label}</div>`}
+function statCard(label,value,delta,dir,sub,grad){
+  const dClass=dir==='up'?'up':dir==='dn'?'dn':'neu', dIcon=dir==='up'?'▲':dir==='dn'?'▼':'—';
+  return`<div class="stat"><div class="stat-bar" style="background:var(${grad||'--grad-brand'})"></div>
+    <div class="stat-label">${label}</div><div class="stat-value">${value}</div>
+    ${delta?`<div class="stat-delta ${dClass}">${dIcon} ${delta}<span style="color:var(--slate-400);font-weight:500;margin-left:4px">${sub||''}</span></div>`:''}
+    </div>`}
+function ch(type){return type==='fb'?'<span class="ch ch-fb">📘 Meta</span>':type==='gg'?'<span class="ch ch-gg">🔵 Google</span>':type==='em'?'<span class="ch ch-em">✉️ Email</span>':'<span class="ch ch-ref">🤝 Ref</span>'}
+function perf(conv,avg){return conv>=avg*1.3?'<span class="badge b-green">🔥 Top</span>':conv>=avg*0.8?'<span class="badge b-blue">✅ Good</span>':'<span class="badge b-yellow">⚠️ Low</span>'}
+function emailBadge(open){return open>=40?'<span class="badge b-green">🔥 Top</span>':open>=28?'<span class="badge b-blue">✅ Good</span>':'<span class="badge b-yellow">⚠️ Low</span>'}
+function rankDot(i){return i===0?'<div class="rank-wrap r1">1</div>':i===1?'<div class="rank-wrap r2">2</div>':i===2?'<div class="rank-wrap r3">3</div>':`<div class="rank-wrap rN">${i+1}</div>`}
+
+// ── CHARTS ──────────────────────────────────────────────────────────────────
+function dc(id){if(CX[id]){CX[id].destroy();delete CX[id]}}
+
+function buildRevChart(d){
+  dc('rev');const ctx=document.getElementById('cRevenue').getContext('2d');
+  const g=ctx.createLinearGradient(0,0,0,220);g.addColorStop(0,'rgba(30,116,255,.22)');g.addColorStop(1,'rgba(30,116,255,.02)');
+  CX.rev=new Chart(ctx,{type:'bar',data:{labels:d.labels,datasets:[
+    {type:'line',label:'Revenue',data:d.revenue,borderColor:'#1E74FF',backgroundColor:'transparent',pointBackgroundColor:'#1E74FF',pointRadius:3,tension:.4,yAxisID:'y',borderWidth:2.5},
+    {type:'bar',label:'Orders',data:d.orders,backgroundColor:'rgba(30,116,255,.12)',borderRadius:5,yAxisID:'y2'}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',boxWidth:7,padding:14,font:{size:11,weight:'600'}}}},
+    scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:'rgba(0,0,0,.04)'},border:{display:false},ticks:{callback:v=>'$'+v.toLocaleString()}},y2:{position:'right',grid:{display:false},border:{display:false}}}}})
+}
+
+function buildRoasChart(d){
+  dc('roas');const ctx=document.getElementById('cRoas').getContext('2d');
+  CX.roas=new Chart(ctx,{type:'bar',data:{labels:d.labels,datasets:[
+    {label:'Spend',data:d.spend,backgroundColor:'rgba(255,92,71,.7)',borderRadius:4},
+    {label:'Revenue',data:d.revenue,backgroundColor:'rgba(30,116,255,.7)',borderRadius:4}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},
+    plugins:{legend:{position:'top',labels:{usePointStyle:true,pointStyle:'circle',boxWidth:7,padding:14,font:{size:11,weight:'600'}}}},
+    scales:{x:{grid:{display:false},border:{display:false}},y:{grid:{color:'rgba(0,0,0,.04)'},border:{display:false},ticks:{callback:v=>'$'+v.toLocaleString()}}}}})
+}
+
+function buildDonut(canvasId,labels,values,colors,legendId,fmtFn){
+  dc(canvasId);const ctx=document.getElementById(canvasId).getContext('2d');
+  CX[canvasId]=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:colors,borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{display:false}}}});
+  document.getElementById(legendId).innerHTML=labels.map((l,i)=>
+    `<div class="d-item"><div class="d-dot" style="background:${colors[i]}"></div><span class="d-lbl">${l}</span><span class="d-val">${fmtFn?fmtFn(values[i]):values[i]}</span></div>`
+  ).join('')
+}
+
+// ── MAIN RENDER ─────────────────────────────────────────────────────────────
+function render(d){
+  document.getElementById('pLabel').textContent = d.periodLabel;
+  document.getElementById('revSub').textContent = period==='weekly'?'Daily breakdown':'Weekly breakdown';
+
+  // HERO
+  document.getElementById('heroCards').innerHTML = d.hero.map(c=>statCard(c.label,c.value,c.delta,c.dir,c.sub,c.grad)).join('');
+  buildRevChart(d.revenueChart);
+  buildRoasChart(d.roasChart);
+
+  // FINANCE
+  const fn = d.finance;
+  document.getElementById('finCards').innerHTML = [
+    statCard('Total Revenue',fn.totalRevenue,'','','','-grad-brand'),
+    statCard('MRR (Est.)',fn.mrrEst,fn.mrrGrowth,fn.mrrGrowth?.startsWith('+')?'up':'dn','MoM','--grad-brand'),
+    statCard('CAC',fn.cac,'','','','--grad-aurora'),
+    statCard('LTV:CAC',fn.ltvCacRatio,'','','','--grad-sun'),
+  ].join('');
+  document.getElementById('plMetrics').innerHTML = [
+    mrow('Revenue',fn.totalRevenue), mrow('COGS',fn.cogs), mrow('Gross Profit',fn.grossProfit),
+    mrow('Ad Spend',fn.adSpend), mrow('Other OpEx',fn.otherOpex)
+  ].join('');
+  document.getElementById('unitMetrics').innerHTML = [
+    mrow('Avg LTV','$9,534'), mrow('CAC',fn.cac), mrow('LTV:CAC Ratio',fn.ltvCacRatio),
+    mrow('Churn Rate',fn.churnRate), mrow('MRR Growth',fn.mrrGrowth), mrow('New Clients',fn.newClients)
+  ].join('');
+  document.getElementById('revMix').innerHTML = [
+    mrow('Revenue from New Clients',fn.revNewClients), mrow('Revenue from Existing Clients',fn.revExistingClients),
+    mrow('Ambassador Fees Paid',fn.ambFees)
+  ].join('');
+
+  // PLATFORM
+  const pl = d.platform;
+  document.getElementById('platCards').innerHTML = [
+    statCard('New Accounts',pl.newAccounts,'','','','--grad-brand'),
+    statCard('Total Orders',pl.totalOrders,'','','','--grad-aurora'),
+    statCard('Avg Order Value',pl.avgOrderValue,'','','','--grad-sun'),
+    statCard('Active Accounts (30d)',pl.activeAccounts30d,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('platMetrics').innerHTML = [
+    mrow('New Accounts (Period)',pl.newAccounts), mrow('Total Orders',pl.totalOrders),
+    mrow('Total Revenue',pl.totalRevenue), mrow('Avg Order Value',pl.avgOrderValue),
+    mrow('Active Accounts (30d)',pl.activeAccounts30d),
+    mrow('Order 1 Conversion Rate',pl.order1ConvRate), mrow('Order 1 → Order 2 Rate',pl.order1to2Rate),
+  ].join('');
+  document.getElementById('custMetrics').innerHTML = [
+    mrow('Returning User Rate',pl.returningUserRate), mrow('Avg Time Between Orders',pl.avgTimeBetween),
+    mrow('Avg Lifetime Orders',pl.avgLifetimeOrders), mrow('Avg Lifetime Value',pl.avgLtv),
+    mrow('Accounts — No Order 90d+',pl.noOrder90d)
+  ].join('');
+
+  // MARKETING
+  const mk = d.marketing;
+  const totalFormFills = (mk.googleFormFills||0) + (mk.metaFormFills||0);
+  const totalMtgsFromAds = (mk.googleMeetings||0) + (mk.metaMeetings||0);
+  const formToMeetPct = totalFormFills > 0 ? (totalMtgsFromAds / totalFormFills * 100).toFixed(1) + '%' : '0%';
+  document.getElementById('mktCards').innerHTML = [
+    statCard('Total Ad Spend',mk.totalSpend,'','','','--grad-sunrise'),
+    statCard('Form Fills (Leads)',totalFormFills,'','','','--grad-brand'),
+    statCard('Meetings from Ads',totalMtgsFromAds,'','','','--grad-aurora'),
+    statCard('Form Fill → Meeting',formToMeetPct,'','','','--grad-sun'),
+  ].join('');
+  buildDonut('cSpend',['Google','Meta'],[parseFloat((mk.googleSpend||'0').replace(/[$,]/g,'')),parseFloat((mk.metaSpend||'0').replace(/[$,]/g,''))],['#EA4335','#1877F2'],'spendLeg',v=>'$'+v.toLocaleString());
+  buildDonut('cMeetCh',['Google','Meta'],[mk.googleMeetings||0,mk.metaMeetings||0],['#EA4335','#1877F2'],'meetChLeg');
+  document.getElementById('googleMet').innerHTML=[
+    mrow('Spend',mk.googleSpend),
+    mrow('Form Fills (Ad Leads)',mk.googleFormFills),
+    mrow('Meetings Booked (Calendly)',mk.googleMeetings),
+    mrow('Form Fill → Meeting %',mk.googleFormToMeeting),
+    mrow('CPC',mk.googleCpc),mrow('Revenue Attributed',mk.googleRevenue),
+    mrow('Impressions',mk.googleImpressions),mrow('Clicks',mk.googleClicks),
+  ].join('');
+  document.getElementById('metaMet').innerHTML=[
+    mrow('Spend',mk.metaSpend),
+    mrow('Form Fills (Ad Leads)',mk.metaFormFills),
+    mrow('Meetings Booked (Calendly)',mk.metaMeetings),
+    mrow('Form Fill → Meeting %',mk.metaFormToMeeting),
+    mrow('Revenue Attributed',mk.metaRevenue),mrow('CTR',mk.ctr),
+    mrow('Impressions',mk.metaImpressions),mrow('Clicks',mk.metaClicks)
+  ].join('');
+  const fMax=d.funnel[0].value;
+  document.getElementById('mktFunnel').innerHTML=d.funnel.map(f=>`
+    <div class="f-step">
+      <div class="f-label">${f.label}</div>
+      <div class="f-bar-wrap"><div class="f-bar" style="width:${Math.max((f.value/fMax)*100,4)}%;background:${f.color}">${fN(f.value)}</div></div>
+      <div class="f-meta"><div class="f-num">${fN(f.value)}</div><div class="f-pct">${f.pct<100?fP(f.pct)+' conv.':''}</div></div>
+    </div>`).join('');
+
+  // CAMPAIGNS
+  const camps=d.campaigns, avg=camps.reduce((s,c)=>s+c.conv,0)/camps.length;
+  document.getElementById('campBody').innerHTML=[...camps].sort((a,b)=>b.conv-a.conv).map((c,i)=>`
+    <tr><td>${i+1}</td><td class="b">${c.name}</td><td>${ch(c.ch)}</td>
+    <td class="r">$${c.spend.toLocaleString()}</td><td class="r">${c.imp.toLocaleString()}</td>
+    <td class="r">${c.clicks.toLocaleString()}</td><td class="r">${c.ctr.toFixed(2)}%</td>
+    <td class="r b">${c.conv}</td><td class="r">$${c.cpa.toFixed(0)}</td><td>${perf(c.conv,avg)}</td></tr>`).join('');
+
+  // COLD EMAIL
+  const ce=d.coldEmail;
+  document.getElementById('coldCards').innerHTML=[
+    statCard('Total Sent',fN(ce.totalSent),'','','','--grad-brand'),
+    statCard('Avg Open Rate',ce.avgOpenRate,'','','','--grad-aurora'),
+    statCard('Avg Reply Rate',ce.avgReplyRate,'','','','--grad-sun'),
+    statCard('Meetings Booked',ce.meetingsBooked,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('coldBody').innerHTML=ce.campaigns.map(c=>`
+    <tr><td class="b">${c.name}</td><td class="r">${fN(c.sent)}</td><td class="r">${c.open.toFixed(1)}%</td>
+    <td class="r">${c.reply.toFixed(1)}%</td><td class="r b">${c.meetings}</td>
+    <td style="font-size:11.5px;font-style:italic;color:var(--slate-500);max-width:180px">"${c.subject}"</td>
+    <td>${emailBadge(c.open)}</td></tr>`).join('');
+
+  // WARM EMAIL
+  const we=d.warmEmail;
+  document.getElementById('warmCards').innerHTML=[
+    statCard('Total Sent',fN(we.totalSent),'','','','--grad-brand'),
+    statCard('Avg Open Rate',we.avgOpenRate,'','','','--grad-aurora'),
+    statCard('Avg Click Rate',we.avgClickRate,'','','','--grad-sun'),
+    statCard('Revenue Attributed',we.revenueAttributed,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('warmBody').innerHTML=we.campaigns.map(c=>`
+    <tr><td class="b">${c.name}</td><td class="r">${fN(c.sent)}</td><td class="r">${c.open.toFixed(1)}%</td>
+    <td class="r">${c.click.toFixed(1)}%</td><td class="r b">${c.orders}</td>
+    <td class="r b">$${c.revenue.toLocaleString()}</td><td>${emailBadge(c.open)}</td></tr>`).join('');
+
+  // SALES
+  const sl=d.sales;
+  document.getElementById('salesCards').innerHTML=[
+    statCard('Spoken To',sl.spokenTo,'','','','--grad-brand'),
+    statCard('Closed Won',sl.closedWon,'','','','--grad-aurora'),
+    statCard('Conversion Ratio',sl.convRatio,'','','','--grad-sun'),
+    statCard('Avg Deal Size',sl.avgDealSize,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('wonSource').innerHTML=[
+    mrow('Total Closed Won',sl.closedWon),msub('Facebook Ads',sl.closedWonFB),msub('Google Ads',sl.closedWonGoogle),
+    msub('Sales Calls',sl.closedWonCall),msub('Cold Email',sl.closedWonEmail||0),
+    mrow('Closed Lost',sl.closedLost)
+  ].join('');
+  document.getElementById('signupMet').innerHTML=[
+    mrow('Total New Signups',sl.newSignups),mrow('Agencies Flagged',sl.agenciesFlagged),
+    mrow('Contacted Same Day',sl.contactedSameDay),mrow('Order 1 Placed',sl.order1Placed),
+    mrow('Signup Conv Rate',sl.signupConvRate),mrow('Meetings from Signups',sl.meetingsFromSignups)
+  ].join('');
+  document.getElementById('salesRev').innerHTML=[
+    mrow('Amount Collected',sl.amountCollected),mrow('Avg Deal Size',sl.avgDealSize),
+    mrow('ROAS',d.marketing.roas),mrow('Total MRR',d.finance.mrrEst)
+  ].join('');
+
+  // MEETINGS
+  const mt=d.meetings;
+  document.getElementById('meetMet').innerHTML=[
+    mrow('Meetings Booked',mt.booked),mrow('Meetings Held',mt.held),mrow('Show Rate',mt.showRate),
+    mrow('Signup → Meeting %',d.marketing?.signupToMeeting||'—'),mrow('Meeting → Sale %',`${sl.closedWon&&mt.booked?(sl.closedWon/mt.booked*100).toFixed(1)+'%':'—'}`)
+  ].join('');
+  const srcL=Object.keys(mt.sources),srcV=Object.values(mt.sources);
+  const srcC=['#1E74FF','#1877F2','#14B88B','#F5A623','#FF5C47','#8B5CF6'];
+  buildDonut('cMeetSrc',srcL,srcV,srcC.slice(0,srcL.length),'meetSrcLeg');
+
+  // OUTREACH
+  const ot=d.outreach;
+  document.getElementById('callMet').innerHTML=[
+    mrow('Calls Made',fN(ot.callsMade)),mrow('Calls Connected',fN(ot.callsConnected)),
+    mrow('Connect Rate',ot.callsMade>0?fP(ot.callsConnected/ot.callsMade*100):'—')
+  ].join('');
+  document.getElementById('outMet').innerHTML=[
+    mrow('Cold Emails Sent',fN(ot.coldEmailsSent)),mrow('Email Replies',fN(ot.emailReplies)),
+    mrow('Email Reply Rate',ot.coldEmailsSent>0?fP(ot.emailReplies/ot.coldEmailsSent*100):'—')
+  ].join('');
+
+  // AMBASSADORS
+  const am=d.ambassadors;
+  document.getElementById('ambCards').innerHTML=[
+    statCard('Active Ambassadors',am.activePaid,'','','','--grad-brand'),
+    statCard('Total Clicks',fN(am.totalClicks),'','','','--grad-aurora'),
+    statCard('Revenue Attributed',am.revenueAttributed,'','','','--grad-sun'),
+    statCard('Net Revenue',am.netRevenue,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('ambRoster').innerHTML=am.roster.map(r=>`
+    <tr><td class="b">${r.name}</td><td>${r.platform}</td>
+    <td class="r">$${r.fee}/mo</td><td>${r.payment}</td>
+    <td>${r.agreement?'<span class="badge b-green">✅ Signed</span>':'<span class="badge b-yellow">⚠️ Pending</span>'}</td>
+    <td style="font-size:12px;color:var(--slate-500)">${r.contact}</td></tr>`).join('');
+  const lb=[...am.leaderboard].sort((a,b)=>b.revenue-a.revenue);
+  document.getElementById('ambBoard').innerHTML=lb.map((a,i)=>`
+    <tr><td>${rankDot(i)}</td>
+    <td><div style="display:flex;align-items:center;gap:8px"><div class="amb-av" style="background:${a.color}">${a.initials}</div><span class="b">${a.name}</span></div></td>
+    <td class="r">${fN(a.clicks)}</td><td class="r">${a.meetings}</td><td class="r">${a.orders}</td>
+    <td class="r b">${a.won}</td><td class="r">${a.conv}%</td>
+    <td class="r b">$${a.revenue.toLocaleString()}</td><td class="r">$${a.fee}/mo</td>
+    <td class="r b">$${a.net.toLocaleString()}</td>
+    <td>${a.conv>=40?'<span class="badge b-green">🔥 Top</span>':a.conv>=25?'<span class="badge b-blue">✅ Active</span>':'<span class="badge b-yellow">⚠️ Low</span>'}</td></tr>`).join('');
+
+  // RETENTION
+  const rt=d.retention;
+  document.getElementById('retCards').innerHTML=[
+    statCard('Active Accounts',rt.activeAccounts,'','','','--grad-brand'),
+    statCard('⚠️ At Risk (60–90d)',rt.atRisk,'','','','--grad-sun'),
+    statCard('🔴 Flagged (90–120d)',rt.flagged,'','','','--grad-sunrise'),
+    statCard('🚨 Escalated (120d+)',rt.escalated,'','','','--grad-sunrise'),
+  ].join('');
+  document.getElementById('atRiskBody').innerHTML=rt.atRiskList.map(r=>`
+    <tr><td class="b">${r.company}</td><td>${r.lastOrder}</td>
+    <td class="r"><span class="badge risk-at">${r.days}d</span></td>
+    <td class="r">$${r.ltv.toLocaleString()}</td><td class="r">${r.orders}</td>
+    <td>${r.owner}</td>
+    <td>${r.outreach?'<span class="badge b-blue">✅ Sent</span>':'<span class="badge b-yellow">⚠️ No</span>'}</td></tr>`).join('');
+  document.getElementById('flaggedBody').innerHTML=rt.flaggedList.map(r=>`
+    <tr><td class="b">${r.company}</td><td>${r.lastOrder}</td>
+    <td class="r"><span class="badge risk-flag">${r.days}d</span></td>
+    <td class="r">$${r.ltv.toLocaleString()}</td><td class="r">${r.orders}</td>
+    <td>${r.owner}</td><td><span class="badge b-grey">${r.status}</span></td></tr>`).join('');
+
+  document.getElementById('rtime').textContent = 'Updated '+new Date().toLocaleTimeString();
+}
+
+// ── LOAD ────────────────────────────────────────────────────────────────────
+async function loadData(){
+  const btn=document.getElementById('ri');btn.classList.add('spin');
+  try{
+    if(waUrl){
+      const resp=await fetch(waUrl+'?period='+period);
+      const live=await resp.json();
+      render(live);
+      document.getElementById('cdot').className='conn-dot dot-live';
+      document.getElementById('clbl').textContent='Live';
+    }else{
+      await new Promise(r=>setTimeout(r,400));
+      render(DEMO[period]);
+    }
+  }catch(e){showToast('⚠️ Live fetch failed — showing demo');render(DEMO[period]);}
+  btn.classList.remove('spin');
+}
+
+// ── CONTROLS ─────────────────────────────────────────────────────────────────
+function setPeriod(p,btn){
+  period=p;
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const now=new Date(),start=new Date(now);
+  start.setDate(now.getDate()-(p==='weekly'?7:30));
+  document.getElementById('dfrom').value=start.toISOString().split('T')[0];
+  document.getElementById('dto').value=now.toISOString().split('T')[0];
+  loadData();
+}
+function goTo(id,btn){
+  document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function toggleSettings(){const p=document.getElementById('spanel');p.style.display=p.style.display==='block'?'none':'block';if(p.style.display==='block')document.getElementById('waUrl').value=waUrl;}
+function saveUrl(){waUrl=document.getElementById('waUrl').value.trim();localStorage.setItem('nobsWAU',waUrl);document.getElementById('spanel').style.display='none';if(waUrl){showToast('✅ Connected!');loadData();}else showToast('ℹ️ Cleared — using demo data');}
+function showToast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+
+// ── INIT ────────────────────────────────────────────────────────────────────
+const now=new Date(),s=new Date(now);s.setDate(now.getDate()-7);
+document.getElementById('dfrom').value=s.toISOString().split('T')[0];
+document.getElementById('dto').value=now.toISOString().split('T')[0];
+document.getElementById('dfrom').addEventListener('change',loadData);
+document.getElementById('dto').addEventListener('change',loadData);
+loadData();
+</script>
+</body>
+</html>
